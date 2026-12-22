@@ -114,8 +114,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { path: out, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        with: { path: out, pattern: 'tabletka-*', merge-multiple: true }
+      # Релиз мог быть уже создан на сайте вместе с тегом.
+      - run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
