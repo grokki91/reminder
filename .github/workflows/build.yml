@@ -22,8 +22,8 @@ jobs:
           - { name: android, os: ubuntu-latest }
           - { name: linux, os: ubuntu-22.04 }
           - { name: windows, os: windows-latest }
-          - { name: macos, os: macos-latest }
-          - { name: ios, os: macos-latest }
+          # Intel: на ARM-машины GitHub большая очередь, и задания отменяются.
+          - { name: apple, os: macos-26-intel }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     defaults:
@@ -68,22 +68,13 @@ jobs:
           cp -r build/windows/x64/runner/Release tabletka
           7z a out/tabletka-windows-x64.zip tabletka
 
-      - if: matrix.name == 'macos'
+      - if: matrix.name == 'apple'
         run: |
           flutter build macos --release
           ditto -c -k --keepParent build/macos/Build/Products/Release/reminder.app out/tabletka-macos.zip
-
-      - if: matrix.name == 'ios'
-        run: |
           flutter build ios --release --no-codesign
           mkdir Payload && cp -r build/ios/iphoneos/Runner.app Payload/
           zip -qry out/tabletka-ios-unsigned.ipa Payload
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tabletka-${{ matrix.name }}
-          path: out/*
-          if-no-files-found: error
 
       # Главное: напоминание приходит без сети при закрытом приложении.
       - if: matrix.name == 'android'
@@ -106,16 +97,26 @@ jobs:
             *.png
             result.json
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tabletka-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  # Релиз мог быть уже создан на сайте вместе с тегом.
+  # Прикрепляется всё, что собралось: сбой одной платформы не держит остальные.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled()
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { path: out, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        with: { path: out, pattern: 'tabletka-*', merge-multiple: true }
+      - run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
