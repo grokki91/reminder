@@ -81,9 +81,34 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  android-reminder:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: tabletka-android }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: ./tool/check_android_reminder.sh tabletka-android.apk
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-android
+          path: |
+            *.png
+            result.json
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android-reminder]
     runs-on: ubuntu-latest
     permissions:
       contents: write
