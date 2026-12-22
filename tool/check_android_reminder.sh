@@ -9,7 +9,7 @@ adb root; sleep 3; adb wait-for-device
 adb install -r "$1"
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS
 
-now=$(adb shell date '+%H %M' | tr -d '\r'); read -r h m <<<"$now"
+IFS=: read -r h m <<<"$(adb shell date +%H:%M | tr -d '\r')"
 minutes=$(( (10#$h * 60 + 10#$m + 2) % 1440 ))
 cat > data.json <<J
 {"name":"TestPill","minutes":$minutes,"remind":true,"settingsAt":5,"days":{},"network":true,"paired":false,"lastSync":null,"code":"ABCDEFGH"}
@@ -22,7 +22,8 @@ adb shell "chown -R $owner:$owner $dir && restorecon -R $dir"
 adb shell am start -W -n $app/.MainActivity
 sleep 20
 adb exec-out screencap -p > app.png
-echo "Запланировано: $(adb shell dumpsys alarm | grep -c "$app.*ScheduledNotificationReceiver" || true)"
+adb shell dumpsys alarm > alarms.txt
+echo "Строк о будильниках: $(grep -c ScheduledNotificationReceiver alarms.txt || true)"
 adb shell cmd connectivity airplane-mode enable
 adb shell input keyevent HOME
 sleep 3
@@ -31,10 +32,11 @@ sleep 1
 if adb shell pidof $app; then echo "Приложение ещё в памяти"; exit 1; fi
 
 for _ in $(seq 40); do
-  adb shell dumpsys notification --noredact | grep -q TestPill && break
+  adb shell dumpsys notification --noredact > notifications.txt
+  grep -q TestPill notifications.txt && break
   sleep 5
 done
-adb shell dumpsys notification --noredact | grep -m1 TestPill
+grep -m1 TestPill notifications.txt
 adb shell date
 
 adb shell cmd statusbar expand-notifications
