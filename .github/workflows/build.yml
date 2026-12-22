@@ -1,0 +1,96 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: android, os: ubuntu-latest }
+          - { name: linux, os: ubuntu-22.04 }
+          - { name: windows, os: windows-latest }
+          - { name: macos, os: macos-latest }
+          - { name: ios, os: macos-latest }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          channel: stable
+          cache: true
+      - run: mkdir -p out && flutter config --no-analytics
+
+      - if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev
+          flutter analyze
+          flutter test
+          flutter build linux --release
+          tar czf out/tabletka-linux-x64.tar.gz -C build/linux/x64/release --transform 's/^bundle/tabletka/' bundle
+
+      - if: matrix.name == 'android'
+        uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - if: matrix.name == 'android'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk out/tabletka-android.apk
+
+      - if: matrix.name == 'windows'
+        run: |
+          flutter build windows --release
+          cp -r build/windows/x64/runner/Release tabletka
+          7z a out/tabletka-windows-x64.zip tabletka
+
+      - if: matrix.name == 'macos'
+        run: |
+          flutter build macos --release
+          ditto -c -k --keepParent build/macos/Build/Products/Release/reminder.app out/tabletka-macos.zip
+
+      - if: matrix.name == 'ios'
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir Payload && cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -qry out/tabletka-ios-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tabletka-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: out, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
