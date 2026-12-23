@@ -570,13 +570,17 @@ class _SheetBody extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      8,
-      0,
-      8,
-      24 + MediaQuery.viewInsetsOf(context).bottom,
+  Widget build(BuildContext context) => Padding(
+    // Отступ снаружи прокрутки: содержимое не заходит ни под системные
+    // кнопки, ни под клавиатуру.
+    padding: EdgeInsets.only(
+      bottom:
+          MediaQuery.paddingOf(context).bottom +
+          MediaQuery.viewInsetsOf(context).bottom,
     ),
-    child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    ),
   );
 }
