@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(420, 760);
-  if (!window.Create(L"\x0422\x0430\x0431\x043B\x0435\x0442\x043A\x0430", origin, size)) {
+  if (!window.Create(L"OnePill", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
