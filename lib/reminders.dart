@@ -77,7 +77,7 @@ class Reminders {
         macOS: darwin,
         linux: const LinuxInitializationSettings(defaultActionName: 'Открыть'),
         windows: const WindowsInitializationSettings(
-          appName: 'Таблетка',
+          appName: 'OnePill',
           appUserModelId: 'io.github.grokki91.reminder',
           guid: '6f0d1c1e-6a53-4f0b-9f43-0d0a5b7c2a91',
         ),

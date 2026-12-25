@@ -90,7 +90,7 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "io.github.grokki91" "\0"
-            VALUE "FileDescription", "reminder" "\0"
+            VALUE "FileDescription", "OnePill" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "reminder" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 io.github.grokki91. All rights reserved." "\0"

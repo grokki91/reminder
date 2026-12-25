@@ -45,7 +45,7 @@ jobs:
           flutter analyze
           flutter test
           flutter build linux --release
-          tar czf out/tabletka-linux-x64.tar.gz -C build/linux/x64/release --transform 's/^bundle/tabletka/' bundle
+          tar czf out/onepill-linux-x64.tar.gz -C build/linux/x64/release --transform 's/^bundle/onepill/' bundle
 
       - if: matrix.name == 'android'
         uses: actions/setup-java@v6
@@ -63,21 +63,21 @@ jobs:
             export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
           fi
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk out/tabletka-android.apk
+          cp build/app/outputs/flutter-apk/app-release.apk out/onepill-android.apk
 
       - if: matrix.name == 'windows'
         run: |
           flutter build windows --release
-          cp -r build/windows/x64/runner/Release tabletka
-          7z a out/tabletka-windows-x64.zip tabletka
+          cp -r build/windows/x64/runner/Release onepill
+          7z a out/onepill-windows-x64.zip onepill
 
       - if: matrix.name == 'apple'
         run: |
           flutter build macos --release
-          ditto -c -k --keepParent build/macos/Build/Products/Release/reminder.app out/tabletka-macos.zip
+          ditto -c -k --keepParent build/macos/Build/Products/Release/reminder.app out/onepill-macos.zip
           flutter build ios --release --no-codesign
           mkdir Payload && cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -qry out/tabletka-ios-unsigned.ipa Payload
+          zip -qry out/onepill-ios-unsigned.ipa Payload
 
       # Главное: напоминание приходит без сети при закрытом приложении.
       - if: matrix.name == 'android'
@@ -91,7 +91,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          script: ./tool/check_android_reminder.sh out/tabletka-android.apk
+          script: ./tool/check_android_reminder.sh out/onepill-android.apk
       - if: always() && matrix.name == 'android'
         uses: actions/upload-artifact@v7
         with:
@@ -102,7 +102,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: tabletka-${{ matrix.name }}
+          name: onepill-${{ matrix.name }}
           path: out/*
           if-no-files-found: error
 
@@ -116,7 +116,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { path: out, pattern: 'tabletka-*', merge-multiple: true }
+        with: { path: out, pattern: 'onepill-*', merge-multiple: true }
       - run: |
           gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" out/* --clobber
